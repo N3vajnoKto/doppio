@@ -1,0 +1,38 @@
+buildType:
+  default: debug
+  choices:
+    debug:
+      short: Debug
+      buildType: Debug
+      settings: &sanitizers_off
+        DOPPIO_ENABLE_ASAN: "OFF"
+        DOPPIO_ENABLE_TSAN: "OFF"
+    release:
+      short: Release
+      buildType: Release
+      settings: *sanitizers_off
+    minsizerel:
+      short: MinSizeRel
+      buildType: MinSizeRel
+      settings: *sanitizers_off
+    relwithdebinfo:
+      short: RelWithDebInfo
+      buildType: RelWithDebInfo
+      settings: *sanitizers_off
+    unspecified:
+      short: Unspecified
+      settings: *sanitizers_off
+    asan:
+      short: ASan
+      long: AddressSanitizer
+      buildType: RelWithDebInfo
+      settings:
+        DOPPIO_ENABLE_ASAN: "ON"
+        DOPPIO_ENABLE_TSAN: "OFF"
+    tsan:
+      short: TSan
+      long: ThreadSanitizer
+      buildType: RelWithDebInfo
+      settings:
+        DOPPIO_ENABLE_ASAN: "OFF"
+        DOPPIO_ENABLE_TSAN: "ON"
