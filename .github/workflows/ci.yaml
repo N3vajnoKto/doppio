@@ -22,7 +22,7 @@ jobs:
           wget https://apt.llvm.org/llvm.sh
           chmod +x llvm.sh
           sudo ./llvm.sh 23
-          sudo apt-get install -y clang-format-23 clang-tidy-23
+          sudo apt-get install -y clang-format-23 clang-tidy-23 libclang-rt-23-dev
       
       - name: Verify versions
         run: |
@@ -44,6 +44,20 @@ jobs:
           find src tests -type f \( -name '*.cpp' \) -print0 \
             | xargs -0 -r clang-tidy-23 -p build \
             --config-file=kit/.clang-tidy
+
+      - name: Configure ThreadSanitizer
+        run: >
+          cmake -S . -B build-tsan
+          -DCMAKE_CXX_COMPILER=clang++-23
+          -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DDOPPIO_ENABLE_TSAN=ON
+
+      - name: Build with ThreadSanitizer
+        run: cmake --build build-tsan --parallel
+
+      - name: Run queue tests with ThreadSanitizer
+        run: ctest --test-dir build-tsan -R 'IndexQueue|SCQ' --no-tests=error --output-on-failure --timeout 30
+
   tests:
     needs: clang-checks
     runs-on: ubuntu-latest

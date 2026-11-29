@@ -1,42 +1,44 @@
-# Error codes
+# Errors
 
-Include `<utils/macros/error_code.h>` and invoke `CREATE_ERROR_CODE` at global
-scope (outside any namespace):
+Include `<utils/macros/error.h>` and invoke `CREATE_ERROR` at global scope:
 
 ```cpp
-CREATE_ERROR_CODE(
+CREATE_ERROR(
     (doppio, containers),
-    (ring_buffer, RingBufferError),
+    RingBufferError,
     (empty),
     (full, "Ring buffer is full"),
-    (invalid, , std::make_error_code(std::errc::invalid_argument)),
 )
 
-std::error_code ec = doppio::containers::RingBufferError::empty;
-auto full = doppio::containers::make_ring_buffer_error_code(
-    doppio::containers::RingBufferError::full);
-auto translated = doppio::containers::make_ring_buffer_error_code(
-    std::make_error_code(std::errc::invalid_argument));
+auto error = doppio::containers::RingBufferError::full;
+auto text = error.message(); // "Ring buffer is full"
+auto same_text = doppio::containers::RingBufferError::full.message();
 ```
 
-The name pair supplies the function prefix and enum type explicitly: the C++
-preprocessor cannot convert arbitrary snake_case identifiers to PascalCase.
-Namespace components are comma-separated; `()` selects the global namespace.
-At least one variant is required. A trailing comma is supported.
+The macro declares a class containing an enum value. C++ enums cannot have member
+functions or serve as base classes. The wrapper provides a `constexpr`, `noexcept`
+`message() const` method returning `std::string_view`. Named constants have the
+wrapper type, so `auto` preserves access to the method. Values support copying,
+assignment, and equality comparisons without implicit integer conversions.
 
-Variants accept `(name)`, `(name, message)`, or `(name, message, source_code)`.
-An omitted or empty message defaults to the variant identifier. Enum values start
-at 1, so every declared variant represents an error. Casting 0 to the enum
-produces a false error code, with an unspecified/unknown message.
+Namespace components are comma-separated; `()`
+selects the global namespace. At least one variant is required, and a trailing
+comma is supported. Variants accept `(name)` or `(name, message)`; an omitted
+or empty message defaults to the variant identifier. Values start at 1. An
+unrecognized value, such as `static_cast<RingBufferError>(999)`, returns
+`"Unknown error"`. Use `static_cast<int>(error)` to obtain the numeric value.
+The type is a class rather than a language enum: `switch` requires explicit
+integer casts for both the condition and case labels. No default constructor or
+ordering operators are generated. Variant names must not conflict with generated
+members (`Code`, `code`, `message`) or the class name.
 
-The overload taking `std::error_code` compares against source codes in declaration
-order and returns the first matching variant. Unknown codes, including a default
-success code, are preserved. Source expressions are evaluated on each translation;
-they should be side-effect-free. Expressions containing commas must be wrapped
-in parentheses. Translation does not change `default_error_condition()` or make
-codes from different categories equal.
+The header requires C++20 or newer. Definitions are inline and may be shared by
+multiple translation units. Declare each error type once per translation unit.
+`doppio::Expected<T, E>` accepts the wrapper as its error type, and
+`doppio::Unexpected(error)` constructs an unexpected value of that type:
 
-The header requires C++20 or newer. Generated definitions are inline and may be
-placed in a header shared by multiple translation units. Declare a given error
-type only once per translation unit. Use distinct function prefixes within each
-namespace.
+```cpp
+doppio::Expected<int, doppio::containers::RingBufferError> result =
+    doppio::Unexpected(doppio::containers::RingBufferError::full);
+auto text = result.error().message(); // "Ring buffer is full"
+```
